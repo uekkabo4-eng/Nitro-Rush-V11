@@ -1,0 +1,60 @@
+
+name: Extract Nitro Rush ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          python3 - <<'PY'
+          import os
+          import zipfile
+
+          archive = "Nitro-Rush-V10-World-Upgrade.zip"
+
+          if not os.path.exists(archive):
+              raise SystemExit("ZIP file not found!")
+
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename.replace("\\", "/")
+                  parts = name.split("/")
+
+                  if name.startswith("/") or ".." in parts or ".git" in parts:
+                      raise SystemExit("Unsafe ZIP path: " + name)
+
+                  if name == archive or name.startswith(".github/"):
+                      continue
+
+                  if item.is_dir():
+                      os.makedirs(name, exist_ok=True)
+                  else:
+                      os.makedirs(os.path.dirname(name) or ".", exist_ok=True)
+                      with z.open(item) as src:
+                          with open(name, "wb") as dst:
+                              dst.write(src.read())
+
+          print("Extraction completed!")
+          PY
+
+      - name: Save extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Nitro Rush project"
+            git push
+          fi
+          

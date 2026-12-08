@@ -1,0 +1,6 @@
+{
+  "appId": "com.nitrorush.racing",
+  "appName": "Nitro Rush",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

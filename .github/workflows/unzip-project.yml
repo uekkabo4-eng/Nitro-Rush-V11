@@ -29,7 +29,7 @@ jobs:
             echo "app_dir=nitro_v10_work" >> "$GITHUB_OUTPUT"
           else
             echo "ERROR: package.json not found"
-            find . -maxdepth 3 -name package.json
+            find . -maxdepth 4 -name package.json
             exit 1
           fi
 
@@ -37,10 +37,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            nitro_v10_work/package-lock.json
 
       - name: Install dependencies
         working-directory: ${{ steps.locate.outputs.app_dir }}
@@ -63,12 +59,19 @@ jobs:
         shell: bash
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+
           if [ -z "$SDKMANAGER" ]; then
             echo "ERROR: sdkmanager not found"
+            find "$ANDROID_HOME" -name sdkmanager
             exit 1
           fi
+
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+          "$SDKMANAGER" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Prepare Capacitor Android
         working-directory: ${{ steps.locate.outputs.app_dir }}
@@ -77,10 +80,12 @@ jobs:
           if [ ! -d android ]; then
             npx cap add android
           fi
+
           npx cap sync android
 
       - name: Build APK
         working-directory: ${{ steps.locate.outputs.app_dir }}
+        shell: bash
         run: |
           chmod +x android/gradlew
           cd android

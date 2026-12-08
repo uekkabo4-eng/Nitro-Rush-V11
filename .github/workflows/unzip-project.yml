@@ -37,7 +37,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Install dependencies
         working-directory: ${{ steps.locate.outputs.app_dir }}
@@ -59,14 +58,13 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 
           if [ ! -d "$SDK" ]; then
-            echo "ERROR: Android SDK directory not found: $SDK"
+            echo "ERROR: Android SDK not found: $SDK"
             exit 1
           fi
 
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-          echo "$SDK/build-tools/35.0.0" >> "$GITHUB_PATH"
 
           SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
 
@@ -75,8 +73,6 @@ jobs:
             find "$SDK" -name sdkmanager
             exit 1
           fi
-
-          echo "Using sdkmanager: $SDKMANAGER"
 
           yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses || true
 
@@ -105,15 +101,13 @@ jobs:
 
       - name: Verify APK
         working-directory: ${{ steps.locate.outputs.app_dir }}
-        shell: bash
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
 
-          if [ ! -f "$APK" ]; then
-            echo "ERROR: APK was not generated"
-            find android/app/build/outputs -type f
+          test -f "$APK" || {
+            echo "APK NOT FOUND"
             exit 1
-          fi
+          }
 
           ls -lh "$APK"
 
@@ -123,4 +117,5 @@ jobs:
           name: Nitro-Rush-APK
           path: ${{ steps.locate.outputs.app_dir }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
           
